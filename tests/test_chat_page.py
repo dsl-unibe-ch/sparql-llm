@@ -144,3 +144,19 @@ def test_the_page_saves_and_restores_chat_settings(datasets):
 
     assert "saved.settings = currentSettings()" in page
     assert "applySettings(" in page
+
+
+@pytest.mark.parametrize("setting", [True, False])
+def test_tools_switch_starts_from_the_instance_setting(datasets, monkeypatch, setting):
+    """A browser that never touched the MCP tools switch gets USE_TOOLS (on by default)."""
+    monkeypatch.setattr(main.settings, "use_tools", setting)
+
+    page = _client_as(USER).get("/").text
+
+    assert f"var USE_TOOLS_DEFAULT = {str(setting).lower()};" in page
+
+
+def test_tools_mode_is_the_default():
+    from sparql_llm.config import Settings
+
+    assert Settings.model_fields["use_tools"].default is True

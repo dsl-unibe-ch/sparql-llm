@@ -154,7 +154,7 @@
           </button>
         </form>
         {% endif %}
-        <label class="tool-toggle" title="Experimental: route your questions through the MCP tool-calling agent instead of the default retrieval pipeline. Turn on to compare results.">
+        <label class="tool-toggle" title="On: the agent chooses its own tools (look up examples, find names, run queries). Off: the fixed retrieval pipeline, for models without tool calling.">
           <input type="checkbox" id="mcp-tools-toggle" />
           <span class="track"></span>
           <span class="label-text">MCP tools</span>
@@ -285,12 +285,14 @@
     // ── Header controls: inject `use_tools` and `max_try_fix_sparql` into /chat ──
     // The <chat-with-context> component is a compiled bundle whose request body
     // we cannot edit directly, so we wrap window.fetch and add these fields for the
-    // chat endpoint based on the header controls. Defaults: MCP tools OFF, 3 fixes.
+    // chat endpoint based on the header controls. Defaults: MCP tools as the instance's
+    // USE_TOOLS setting (on unless set to false), 3 fixes.
     (function () {
       var CHAT_ENDPOINT = "{{ chat_endpoint }}";
       var HISTORY_ENDPOINT = "{{ history_endpoint }}";
       var DATASET = {{ (dataset.id if dataset else "") | tojson }};
-      window.__USE_TOOLS__ = false;
+      var USE_TOOLS_DEFAULT = {{ use_tools_default | tojson }};
+      window.__USE_TOOLS__ = USE_TOOLS_DEFAULT;
       window.__MAX_FIXES__ = 3;
       window.__MAX_STEPS__ = 10;
       window.__TOOL_CAPABLE__ = null; // null = unknown yet; array once /models responds
@@ -302,10 +304,14 @@
 
       var toggle = document.getElementById("mcp-tools-toggle");
       if (toggle) {
-        // Restore last choice within this browser session.
+        // Restore the last choice made in this browser; without one, the instance default.
+        toggle.checked = window.__USE_TOOLS__;
         try {
-          window.__USE_TOOLS__ = localStorage.getItem("mcpTools") === "true";
-          toggle.checked = window.__USE_TOOLS__;
+          var saved = localStorage.getItem("mcpTools");
+          if (saved === "true" || saved === "false") {
+            window.__USE_TOOLS__ = saved === "true";
+            toggle.checked = window.__USE_TOOLS__;
+          }
         } catch (e) {}
         toggle.addEventListener("change", function () {
           window.__USE_TOOLS__ = toggle.checked;
@@ -544,7 +550,7 @@
                 .join(", ");
               labelEl.setAttribute(
                 "title",
-                "Experimental: route your questions through the MCP tool-calling agent. " +
+                "On: the agent chooses its own tools. Off: the fixed retrieval pipeline. " +
                   "Only tool-capable models work here: " + shortNames + "."
               );
             }

@@ -194,8 +194,10 @@ class Settings(BaseSettings):
     server_port: int = 8000
     """The port this instance listens on; the tools agent fetches its MCP tools from it."""
 
-    use_tools: bool = False
-    """Experimental: Whether to use tools or not. If set to False, the agent will use the functions sequentially to answer questions."""
+    use_tools: bool = True
+    """Default answering mode: True runs the MCP tools agent (the model picks its tools), False the
+    fixed retrieval pipeline. A request's own use_tools, and the chat's MCP tools switch once a
+    browser has set it, take precedence."""
 
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -371,11 +373,13 @@ class Configuration:
         },
     )
 
+    # Which graph these nodes run in, not the instance default (settings.use_tools): /chat always
+    # passes the request's choice, and a node run without one is the pipeline's.
     use_tools: bool = field(
-        default=settings.use_tools,
+        default=False,
         metadata={
-            "description": "Whether to answer using the experimental MCP tool-calling agent (True) or the default "
-            "retrieval + validation pipeline (False). Toggled per-request so the UI can switch modes at runtime."
+            "description": "Whether to answer using the MCP tool-calling agent (True) or the "
+            "retrieval + validation pipeline (False). Set per request so the UI can switch modes at runtime."
         },
     )
 

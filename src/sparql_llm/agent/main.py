@@ -1683,6 +1683,8 @@ async def chat_ui(
             "history_endpoint": "/conversations" if settings.auth_enabled and selected else "",
             # Where "Run or edit the query" opens the query; admins set it on /admin.
             "editor_url": settings.query_editor_url,
+            # The MCP tools switch's position for a browser that has never set it.
+            "use_tools_default": settings.use_tools,
             "examples": ",".join(selected.example_questions) if selected else "",
             "auth_enabled": settings.auth_enabled,
             # Shows the header link to /admin — curators need it too.
