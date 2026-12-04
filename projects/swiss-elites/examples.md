@@ -209,11 +209,12 @@ WHERE {
 
 Question: Who has been a Swiss federal councillor?
 Alternative question: What is the list of all the members of the Federal Council?
-Comment: Verified live 2026-09-07 — returns 100+ persons. Memberships link with `sdh-slc:P1`/`sdh-slc:P2` (NOT `sdh-short:`), and the group is a `crm:E74` matched by its French label; `sdh-slc:C11` is Gender, not Group.
+Comment: Verified live 2026-12-04 — returns 123 persons. Memberships link with `sdh-slc:P1`/`sdh-slc:P2` (NOT `sdh-short:`). The Federal Council is the group `swel:g80`, labelled "Bundesrat / Conseil fédéral / Consiglio federale": use the URI, because an exact match on "conseil fédéral" finds nothing and a CONTAINS also matches commissions "nommés par le Conseil fédéral". `sdh-slc:C11` is Gender, not Group.
 
 ```sparql
 PREFIX sdh-slc: <https://sdhss.org/ontology/social-life-core/>
 PREFIX sdh-short: <https://sdhss.org/ontology/shortcuts/>
+PREFIX swel: <https://elites-suisses.lod4hss.org/resource/>
 
 SELECT DISTINCT ?person ?personName
 WHERE {
@@ -221,24 +222,24 @@ WHERE {
     ?membership a sdh-slc:C5 ;
                 sdh-slc:P1 ?person ;
                 sdh-slc:P2 ?group .
-    ?group sdh-short:P9 ?groupName .
-    FILTER (LCASE(STR(?groupName)) = "conseil fédéral")
+    VALUES ?group { swel:g80 }   # Bundesrat / Conseil fédéral / Consiglio federale
     ?person sdh-short:P9 ?personName .
   }
 }
 ORDER BY ?personName
-LIMIT 100
+LIMIT 200
 ```
 
 ## Example 12: Federal Council in a given year
 
 Question: Who was in the Federal Council in 2001?
 Alternative question: Qui siégeait au Conseil fédéral en 2001 ?
-Comment: Verified live 2026-09-07 — returns the 7 councillors of 2001. Membership start/end are `sdh-short:P4`/`sdh-short:P7` and are **plain `xsd:integer` years**, so compare them as numbers; do not build `xsd:date` values from them. The end date is optional (a sitting mandate has none).
+Comment: Verified live 2026-12-04 — returns the 7 councillors of 2001. The Federal Council is the group `swel:g80` (see the previous example). Membership start/end are `sdh-short:P4`/`sdh-short:P7` and are **plain `xsd:integer` years**, so compare them as numbers; do not build `xsd:date` values from them. The end date is optional (a sitting mandate has none).
 
 ```sparql
 PREFIX sdh-slc: <https://sdhss.org/ontology/social-life-core/>
 PREFIX sdh-short: <https://sdhss.org/ontology/shortcuts/>
+PREFIX swel: <https://elites-suisses.lod4hss.org/resource/>
 
 SELECT DISTINCT ?person ?personName ?start ?end
 WHERE {
@@ -248,8 +249,7 @@ WHERE {
                 sdh-slc:P2 ?group ;
                 sdh-short:P4 ?start .
     OPTIONAL { ?membership sdh-short:P7 ?end }
-    ?group sdh-short:P9 ?groupName .
-    FILTER (LCASE(STR(?groupName)) = "conseil fédéral")
+    VALUES ?group { swel:g80 }   # Bundesrat / Conseil fédéral / Consiglio federale
     ?person sdh-short:P9 ?personName .
     FILTER (?start <= 2001 && (!BOUND(?end) || ?end >= 2001))
   }
