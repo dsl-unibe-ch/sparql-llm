@@ -1,6 +1,7 @@
 """Every page shows the instance's own name, intro, endpoint and counts — never Swiss text by default."""
 
 import json
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -83,3 +84,10 @@ def test_entity_tool_description_has_no_swiss_examples():
     tools = {t.name: t for t in get_mcp_app()._tool_manager.list_tools()}
     description = tools["resolve_entity_uri"].description
     assert [s for s in FORBIDDEN + ["Study title"] if s in description] == []
+
+
+def test_every_page_has_the_dsl_tab_icon():
+    webapp = Path("src/sparql_llm/agent/webapp")
+    assert (webapp / "assets" / "dsl.png").is_file()
+    for page in [*webapp.glob("*.html"), webapp / "matgui" / "index.html"]:
+        assert '<link rel="icon" type="image/png" href="/assets/dsl.png" />' in page.read_text(encoding="utf-8"), page
