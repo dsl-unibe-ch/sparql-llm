@@ -347,6 +347,30 @@
         </div>
       </div>
 
+      <!-- Query editor -->
+      <div class="card">
+        <div class="card-header">Query editor</div>
+        <div class="idx-body">
+          <p class="idx-note">
+            Where <strong>Run or edit the query</strong> opens the query. The default,
+            <code>/matgui/</code>, is the MatGUI editor this instance serves. Another editor works if
+            it reads <code>query</code>, <code>endpoint</code> and <code>requestMethod</code> from its URL.
+          </p>
+          <div class="idx-row" style="align-items: center; gap: 1rem;">
+            <label for="editor-url-input" style="font-size: 0.85rem; font-weight: 600; white-space: nowrap;">
+              Editor URL
+            </label>
+            <input type="text" id="editor-url-input" placeholder="/matgui/" spellcheck="false"
+                   style="flex: 1; min-width: 200px; padding: 0.4rem 0.5rem; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.85rem;" />
+          </div>
+          <div class="idx-row" style="gap: 0.75rem; align-items: center;">
+            <button id="editor-url-save" class="btn-reindex" style="padding: 0.45rem 1rem;">Save</button>
+            <button id="editor-url-reset" type="button" class="btn-reindex" style="padding: 0.45rem 1rem;">Use /matgui/</button>
+            <span id="editor-url-status" class="idx-status"></span>
+          </div>
+        </div>
+      </div>
+
       <!-- User list -->
       <div class="card">
         <div class="card-header">Users ({{ users | length }})</div>
@@ -847,6 +871,56 @@
             })
             .finally(function () { saveBtn.disabled = false; });
         });
+      })();
+
+      /* ── Query editor URL ── */
+      (function () {
+        var inputEl = document.getElementById('editor-url-input');
+        var saveBtn = document.getElementById('editor-url-save');
+        var resetBtn = document.getElementById('editor-url-reset');
+        var statusEl = document.getElementById('editor-url-status');
+        var PINNED = 'Note: set in the server environment (QUERY_EDITOR_URL); your saved value applies only if that is removed.';
+
+        fetch('/admin/settings', { credentials: 'same-origin' })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (d) {
+            if (!d) return;
+            inputEl.value = d.query_editor_url || '';
+            if (d.pinned && d.pinned.query_editor_url) statusEl.textContent = PINNED;
+          })
+          .catch(function () {});
+
+        function save(value) {
+          saveBtn.disabled = resetBtn.disabled = true;
+          statusEl.innerHTML = '<span class="spinner"></span>Saving...';
+          statusEl.style.color = '';
+          fetch('/admin/settings', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ query_editor_url: value })
+          })
+            .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+            .then(function (res) {
+              if (res.ok) {
+                inputEl.value = res.data.query_editor_url;
+                var pinned = res.data.pinned && res.data.pinned.query_editor_url;
+                statusEl.textContent = 'Saved. Applies to answers given after the chat page is reloaded.' + (pinned ? ' ' + PINNED : '');
+                statusEl.style.color = '#166534';
+              } else {
+                statusEl.textContent = res.data.error || 'Failed to save.';
+                statusEl.style.color = '#dc2626';
+              }
+            })
+            .catch(function () {
+              statusEl.textContent = 'Could not reach the server.';
+              statusEl.style.color = '#dc2626';
+            })
+            .finally(function () { saveBtn.disabled = resetBtn.disabled = false; });
+        }
+
+        saveBtn.addEventListener('click', function () { save(inputEl.value.trim()); });
+        resetBtn.addEventListener('click', function () { save('/matgui/'); });
       })();
     </script>
   </body>

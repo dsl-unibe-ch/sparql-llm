@@ -72,6 +72,8 @@ export class ChatState {
   apiKey: string;
   model: string;
   naturalLanguageOnly: boolean;
+  /** Where "Run or edit the query" opens the query; empty for the default editor. */
+  editorUrl: string;
   sessionId: string;
   messages: Accessor<Message[]>;
   setMessages: Setter<Message[]>;
@@ -83,16 +85,19 @@ export class ChatState {
     apiKey = "",
     model = "",
     naturalLanguageOnly = false,
+    editorUrl = "",
   }: {
     apiUrl?: string;
     apiKey?: string;
     model?: string;
     naturalLanguageOnly?: boolean;
+    editorUrl?: string;
   }) {
     this.apiUrl = apiUrl;
     this.apiKey = apiKey;
     this.model = model;
     this.naturalLanguageOnly = naturalLanguageOnly;
+    this.editorUrl = editorUrl;
     // Generate a unique session ID for this conversation (used by Langfuse to group multi-turn conversations)
     this.sessionId = crypto.randomUUID();
 
@@ -304,6 +309,8 @@ async function processLangGraphChunk(state: ChatState, chunk: any) {
               url: getEditorUrl(
                 nodeData.structured_output.sparql_query,
                 nodeData.structured_output.sparql_endpoint_url,
+                nodeData.structured_output.sparql_request_method,
+                state.editorUrl,
               ),
               ...queryLinkLabels,
             },

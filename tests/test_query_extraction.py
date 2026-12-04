@@ -40,3 +40,4 @@ def test_a_query_without_an_endpoint_comment_runs_on_the_selected_endpoint(execu
     out = _validate(f"```sparql\n{QUERY}\n```")
     assert executed == [A["endpoint_url"]]
     assert out["structured_output"]["sparql_endpoint_url"] == A["endpoint_url"]
+    assert out["structured_output"]["sparql_request_method"] == "GET"

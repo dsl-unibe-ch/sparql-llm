@@ -38,7 +38,7 @@ def executed_query(tool_call: dict[str, Any], content: str, project: Project) ->
     if not query:
         return None
     endpoint_url, _ = allowed_endpoint(args.get("endpoint_url"), project)
-    return {"sparql_query": query, "sparql_endpoint_url": endpoint_url}
+    return {"sparql_query": query, "sparql_endpoint_url": endpoint_url, "sparql_request_method": project.method}
 
 
 def _comparable(query: str) -> str:

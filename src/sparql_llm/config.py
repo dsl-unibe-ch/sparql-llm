@@ -8,6 +8,7 @@ from contextvars import ContextVar
 from dataclasses import dataclass, field, fields
 from pathlib import Path
 from typing import Annotated, Any, Required, TypeVar
+from urllib.parse import urlsplit
 
 from dotenv import load_dotenv
 from langchain_core.runnables import RunnableConfig, ensure_config
@@ -185,6 +186,11 @@ class Settings(BaseSettings):
     default: an account without its own LLM key chats on the instance's OPENAI_API_KEY, so on
     a public instance with a shared key, open sign-up lets strangers spend it."""
 
+    query_editor_url: str = "/matgui/"
+    """Where "Run or edit the query" opens the query: an editor that reads ``query``, ``endpoint``
+    and ``requestMethod`` from its URL, such as MatGUI. The default is the MatGUI page this
+    instance serves. Admins change it on /admin (or QUERY_EDITOR_URL)."""
+
     server_port: int = 8000
     """The port this instance listens on; the tools agent fetches its MCP tools from it."""
 
@@ -279,6 +285,26 @@ class Settings(BaseSettings):
 
 class SettingsError(Exception):
     """The install settings file is missing or unreadable; the app refuses to start."""
+
+
+def query_editor_url_error(url: str) -> str:
+    """Why ``url`` cannot be the query editor address, or "" when it can.
+
+    A path on this site (``/matgui/``) or an http(s) address. Anything else, a
+    ``javascript:`` URL for one, would run in the chat page when the link is clicked.
+    """
+    if not url:
+        return "The query editor URL is required."
+    if len(url) > 2000:
+        return "The query editor URL is too long."
+    if any(c.isspace() for c in url):
+        return "The query editor URL cannot contain spaces."
+    if url.startswith("/") and not url.startswith("//"):
+        return ""
+    parts = urlsplit(url)
+    if parts.scheme in ("http", "https") and parts.netloc:
+        return ""
+    return "The query editor URL must start with / (a page on this site) or with http:// or https://."
 
 
 def runtime_settings_path(s: Settings) -> Path:

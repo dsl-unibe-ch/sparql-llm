@@ -29,7 +29,8 @@ type ConversationSummary = {id: string; title: string; updated_at: string};
 customElement(
   "chat-with-context",
   // historyEndpoint: where saved conversations live. Empty = no sidebar, nothing saved.
-  {chatEndpoint: "", examples: "", apiKey: "", feedbackEndpoint: "", model: "", models: "", historyEndpoint: ""},
+  // editorUrl: where "Run or edit the query" opens the query. Empty = the SIB SPARQL editor.
+  {chatEndpoint: "", examples: "", apiKey: "", feedbackEndpoint: "", model: "", models: "", historyEndpoint: "", editorUrl: ""},
   props => {
     noShadowDOM();
     hljs.registerLanguage("ttl", hljsDefineTurtle);
@@ -62,6 +63,7 @@ customElement(
       if (props.chatEndpoint === "") setWarningMsg("Please provide an API URL for the chat component to work.");
       state.apiUrl = props.chatEndpoint;
       state.apiKey = props.apiKey;
+      state.editorUrl = props.editorUrl;
       state.scrollToInput = () => {};
       state.onMessageUpdate = () => highlightAll();
       setExamples(props.examples.split(",").map(value => value.trim()));

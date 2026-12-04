@@ -60,6 +60,7 @@ class StructuredOutput:
 
     sparql_query: str
     sparql_endpoint_url: str
+    sparql_request_method: str = "GET"
 
 
 @dataclass

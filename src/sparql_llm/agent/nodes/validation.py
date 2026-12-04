@@ -106,6 +106,8 @@ async def validate_output(state: State, config: RunnableConfig) -> dict[str, Any
         # model wrote, another dataset's included.
         endpoint_url, endpoint_note = allowed_endpoint(validation_outputs[-1]["endpoint_url"], project)
         extracted["sparql_endpoint_url"] = endpoint_url
+        # The editor link sends the query the way the dataset's endpoint takes it.
+        extracted["sparql_request_method"] = project.method
         response["structured_output"] = extracted
 
         # Automatically execute the SPARQL query

@@ -101,6 +101,12 @@ The same setting covers an endpoint or a shared LLM on a private network, includ
 
 `HTTP_PROXY`, `HTTPS_PROXY` and `OPENAI_PROXY` are ignored for these connections.
 
+## The query editor
+
+**Run or edit the query** under an answer opens the query in the MatGUI editor the app serves at `/matgui/`, and runs it there. The editor runs in the user's browser: it loads MatGUI from `cdn.jsdelivr.net` and sends the query straight to the dataset's endpoint, not through the app. Its endpoint buttons are your published datasets. The page needs no login, so a query link can be shared.
+
+To open queries in another editor, change **Query editor** on the admin page, or set `QUERY_EDITOR_URL` in `.env`. The editor has to read `query`, `endpoint` and `requestMethod` from its URL, as MatGUI and Yasgui do.
+
 ## Exposing it publicly
 
 By default only your own machine can reach the app. To let others reach it:

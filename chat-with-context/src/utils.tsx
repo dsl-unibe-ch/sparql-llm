@@ -3,8 +3,26 @@ export const queryLinkLabels = {
   title: "Open the SPARQL query in an editor in a new tab",
 };
 
-export function getEditorUrl(query: string, endpointUrl: string = "") {
-  return `https://sib-swiss.github.io/sparql-editor/?${endpointUrl ? `endpoint=${endpointUrl}&` : ""}query=${encodeURIComponent(query)}`;
+export const DEFAULT_EDITOR_URL = "https://sib-swiss.github.io/sparql-editor/";
+
+/**
+ * The link that opens a query in an editor which reads `query`, `endpoint` and
+ * `requestMethod` from its URL (MatGUI, Yasgui). `editorUrl` may already carry parameters.
+ */
+export function getEditorUrl(
+  query: string,
+  endpointUrl: string = "",
+  requestMethod: string = "",
+  editorUrl: string = "",
+) {
+  const base = editorUrl || DEFAULT_EDITOR_URL;
+  const params = [
+    endpointUrl ? `endpoint=${encodeURIComponent(endpointUrl)}` : "",
+    requestMethod ? `requestMethod=${encodeURIComponent(requestMethod)}` : "",
+    `query=${encodeURIComponent(query)}`,
+  ].filter(Boolean);
+  const separator = !base.includes("?") ? "?" : base.endsWith("?") || base.endsWith("&") ? "" : "&";
+  return `${base}${separator}${params.join("&")}`;
 }
 
 const DAY_MS = 86_400_000;

@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<!-- The MatGUI query editor that "Run or edit the query" opens by default (QUERY_EDITOR_URL).
+     Adapted from MatGUI's own page (MIT, https://github.com/Matdata-eu/MatGUI): the endpoint
+     buttons are this instance's published datasets, and the URL shortener, demo workspace and
+     notices of matgui.matdata.eu are left out. -->
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="description" content="Query editor for {{ app_name }}, powered by MatGUI." />
+
+  <!-- MatGUI CSS, the version fixed so an upgrade never changes the page unseen -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@matdata/yasgui@6.15.0/build/yasgui.min.css">
+
+  <!-- Matdata brand typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+
+  <!-- Font Awesome for icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <link rel="stylesheet" href="/matgui/static/main.css">
+
+  <title>Query editor · {{ app_name }}</title>
+</head>
+
+<body>
+  <a href="#yasgui" class="skip-link">Skip to main content</a>
+  <noscript>You need to enable JavaScript to run this app.</noscript>
+
+  <!-- MatGUI container -->
+  <main id="yasgui" role="main" aria-label="SPARQL Query Interface"></main>
+
+  <!-- This instance's published datasets: the endpoint buttons, and the method each takes -->
+  <script id="matgui-endpoints" type="application/json">{{ matgui_endpoints | tojson }}</script>
+
+  <!-- MatGUI JavaScript -->
+  <script src="https://cdn.jsdelivr.net/npm/@matdata/yasgui@6.15.0/build/yasgui.min.js"></script>
+
+  <!-- Footer toggle button -->
+  <button id="footer-toggle" aria-label="Toggle footer" aria-expanded="false">
+    <svg class="footer-toggle-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <circle cx="12" cy="6" r="2" fill="currentColor" />
+      <path d="M9.5 10.5 H13 V18 M9.5 18 H16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="miter" />
+    </svg>
+  </button>
+
+  <div id="footer">
+    <a href="https://matdata.eu/" target="_blank" rel="noopener noreferrer" class="footer-left">
+      <svg id="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 408 52" role="img" aria-label="MatData">
+        <g class="logo-mark" transform="translate(1 -15.25) scale(1.65)" fill="none" stroke-width="3.6" stroke-linejoin="round">
+          <path d="M9.1 32 H11.4" />
+          <path d="M24.6 32 H38.9" />
+          <path d="M22.67 27.33 L35 15 H38.9" />
+          <circle cx="5.5" cy="32" r="3.6" />
+          <circle cx="42.5" cy="32" r="3.6" />
+          <circle cx="42.5" cy="15" r="3.6" />
+          <circle cx="18" cy="32" r="6.6" />
+          <circle class="logo-dot" cx="18" cy="32" r="2.4" stroke="none" />
+        </g>
+        <g transform="translate(95.9 6)" fill="none" stroke-width="6" stroke-linejoin="miter" stroke-miterlimit="10" stroke-linecap="butt">
+          <g class="logo-ink">
+            <path d="M3.0 40 V3.0 L19 27 L35.0 3.0 V40" />
+            <path d="M50.0 40 L65.0 3.0 L80.0 40" />
+            <path d="M55.27 27 H74.73" />
+            <path d="M92 3.0 H124" />
+            <path d="M108 3.0 V40" />
+          </g>
+          <g class="logo-mark">
+            <path d="M146.0 3.0 H159 A17.0 17.0 0 0 1 159 37.0 H146.0 Z" />
+            <path d="M191.0 40 L206.0 3.0 L221.0 40" />
+            <path d="M196.27 27 H215.73" />
+            <path d="M233.0 3.0 H265.0" />
+            <path d="M249.0 3.0 V40" />
+            <path d="M277.0 40 L292.0 3.0 L307.0 40" />
+            <path d="M282.27 27 H301.73" />
+          </g>
+        </g>
+      </svg>
+    </a>
+    <nav class="footer-center" aria-label="Footer navigation">
+      <small>
+        <a href="/">Back to the chat</a>
+        <span aria-hidden="true">|</span>
+        <a href="https://matgui-doc.matdata.eu/docs/" target="_blank" rel="noopener noreferrer">MatGUI documentation</a>
+        <span aria-hidden="true">|</span>
+        <a href="https://github.com/Matdata-eu/MatGUI" target="_blank" rel="noopener noreferrer">MatGUI source code</a>
+        <span aria-hidden="true">|</span>
+        <button id="credits-btn" type="button" class="credits-link" aria-haspopup="dialog">Credits</button>
+      </small>
+    </nav>
+  </div>
+
+  <!-- Credits Modal -->
+  <div id="credits-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="credits-title" hidden>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="credits-title">Credits & Acknowledgments</h2>
+        <button id="close-modal" type="button" class="close-button" aria-label="Close credits dialog">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body">
+        <section>
+          <h3>Core Dependencies</h3>
+          <ul>
+            <li>
+              <strong><a href="https://github.com/Matdata-eu/MatGUI" target="_blank" rel="noopener noreferrer">Matdata-eu/MatGUI</a></strong>
+              - SPARQL editor and results visualizer, based on forks from:
+              <ul>
+                <li><a href="https://github.com/rdfjs/yasgui" target="_blank" rel="noopener noreferrer">Rdfjs/Yasgui</a></li>
+                <li><a href="https://github.com/triplydb/Yasgui" target="_blank" rel="noopener noreferrer">TriplyDB/Yasgui</a></li>
+              </ul>
+            </li>
+            <li>
+              <strong><a href="https://fontawesome.com/" target="_blank" rel="noopener noreferrer">Font Awesome</a></strong> (v6.4.0)
+              - Icons library
+            </li>
+          </ul>
+        </section>
+        
+        <section>
+          <h3>Matgui Plugins</h3>
+          <ul>
+            <li>
+              <strong><a href="https://github.com/Matdata-eu/yasgui-table-plugin" target="_blank" rel="noopener noreferrer">yasgui-table-plugin</a></strong>
+              - Table visualization plugin by Matdata
+            </li>
+            <li>
+              <strong><a href="https://github.com/Matdata-eu/yasgui-geo-plugin" target="_blank" rel="noopener noreferrer">yasgui-geo-plugin</a></strong>
+              - Geographic data visualization plugin by Thib-G
+            </li>
+            <li>
+              <strong><a href="https://github.com/Matdata-eu/yasgui-graph-plugin" target="_blank" rel="noopener noreferrer">yasgui-graph-plugin</a></strong>
+              - Graph visualization plugin by Matdata
+            </li>
+            <li>
+              <strong><a href="https://github.com/Matdata-eu/yasgui-chart-plugin" target="_blank" rel="noopener noreferrer">yasgui-chart-plugin</a></strong>
+              - Chart visualization plugin by Matdata
+            </li>
+          </ul>
+        </section>
+        
+        <section>
+          <h3>Additional Technologies</h3>
+          <ul>
+            <li><strong>CodeMirror</strong> - Code editor component (used within MatGUI)</li>
+            <li><strong>Leaflet</strong> - Interactive maps library (for geo plugin)</li>
+            <li><strong>D3.js</strong> - Data visualization library (for graph visualizations)</li>
+            <li><strong>SPARQL.js</strong> - SPARQL query parser</li>
+            <li><strong>Tabulator</strong> - Table visualization library (for table plugin)</li>
+          </ul>
+        </section>
+        
+        <section>
+          <h3>License</h3>
+          <p>MatGUI is released under the <a href="https://github.com/Matdata-eu/MatGUI/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>, Copyright (c) Matdata. This page is the MatGUI page of <a href="https://lod4hss-apps.github.io/triplexplo/matgui/index.html" target="_blank" rel="noopener noreferrer">triplexplo</a>, set up for this instance's datasets. Please refer to individual package licenses for specific terms.</p>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script src="/matgui/static/main.js"></script>
+</body>
+
+</html>

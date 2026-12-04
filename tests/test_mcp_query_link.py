@@ -18,7 +18,11 @@ def call(query: str = QUERY, endpoint_url: str = "", name: str = "execute_sparql
 def test_query_with_rows_is_linked_on_the_dataset_endpoint(swiss_project):
     content = f'{QUERY_RESULTS_HEADING} {swiss_project.endpoint_url}:\n```\n{{"n": 58729}}\n```'
     link = executed_query(call(endpoint_url="https://elsewhere.example/sparql"), content, swiss_project)
-    assert link == {"sparql_query": QUERY, "sparql_endpoint_url": swiss_project.endpoint_url}
+    assert link == {
+        "sparql_query": QUERY,
+        "sparql_endpoint_url": swiss_project.endpoint_url,
+        "sparql_request_method": swiss_project.method,
+    }
 
 
 def test_query_with_empty_result_is_linked(swiss_project):

@@ -45,7 +45,13 @@ from sparql_llm.agent.roles import (
 )
 from markupsafe import Markup
 
-from sparql_llm.config import env_pins, runtime_settings_path, settings, write_runtime_settings
+from sparql_llm.config import (
+    env_pins,
+    query_editor_url_error,
+    runtime_settings_path,
+    settings,
+    write_runtime_settings,
+)
 from sparql_llm.datasets import (
     DatasetError,
     add_dataset,
@@ -757,6 +763,16 @@ if settings.auth_enabled:
             return JSONResponse({"error": str(exc)}, status_code=404)
         return JSONResponse({"ok": True, "files": list_files(project_id)})
 
+    #: The settings admins and curators change on /admin, saved to settings.runtime.json.
+    _RUNTIME_KEYS = ("default_number_of_retrieved_docs", "query_editor_url")
+
+    def _runtime_settings() -> dict[str, Any]:
+        """The current values, and which of them the environment pins."""
+        return {
+            **{key: getattr(settings, key) for key in _RUNTIME_KEYS},
+            "pinned": {key: env_pins(key) for key in _RUNTIME_KEYS},
+        }
+
     @app.get("/admin/settings", include_in_schema=False)
     async def admin_get_settings(
         user: "User" = Depends(current_active_user),
@@ -765,20 +781,19 @@ if settings.auth_enabled:
 
         Currently exposes:
         - ``default_number_of_retrieved_docs`` (top-k for RAG retrieval)
+        - ``query_editor_url`` (where "Run or edit the query" opens the query)
 
         Returns:
             JSON object with the current values.
         """
         if not can_manage(user):
             return JSONResponse({"error": "forbidden"}, status_code=403)
-        return JSONResponse({
-            "default_number_of_retrieved_docs": settings.default_number_of_retrieved_docs,
-            "pinned": {"default_number_of_retrieved_docs": env_pins("default_number_of_retrieved_docs")},
-        })
+        return JSONResponse(_runtime_settings())
 
     class _SettingsUpdate(BaseModel):
         """Payload accepted by ``POST /admin/settings``."""
         default_number_of_retrieved_docs: int | None = None
+        query_editor_url: str | None = None
 
     @app.post("/admin/settings", include_in_schema=False)
     async def admin_update_settings(
@@ -788,8 +803,8 @@ if settings.auth_enabled:
         """Update mutable runtime settings and persist them to disk.
 
         Changes take effect immediately (no restart required) because the
-        in-memory ``settings`` singleton is mutated directly. The value is
-        also written to ``settings.runtime.json`` in the data dir so it survives restarts.
+        in-memory ``settings`` singleton is mutated directly. The values are
+        also written to ``settings.runtime.json`` in the data dir so they survive restarts.
 
         Args:
             body: JSON object with the fields to update.
@@ -800,7 +815,8 @@ if settings.auth_enabled:
         if not can_manage(user):
             return JSONResponse({"error": "forbidden"}, status_code=403)
 
-        # Validate and apply
+        # Validate everything before saving anything
+        updates: dict[str, Any] = {}
         if body.default_number_of_retrieved_docs is not None:
             value = body.default_number_of_retrieved_docs
             if not 1 <= value <= 100:
@@ -808,18 +824,25 @@ if settings.auth_enabled:
                     {"error": "default_number_of_retrieved_docs must be between 1 and 100."},
                     status_code=422,
                 )
+            updates["default_number_of_retrieved_docs"] = value
+        if body.query_editor_url is not None:
+            url = body.query_editor_url.strip()
+            error = query_editor_url_error(url)
+            if error:
+                return JSONResponse({"error": error}, status_code=422)
+            updates["query_editor_url"] = url
+
+        if updates:
             try:
-                write_runtime_settings(runtime_settings_path(settings), {"default_number_of_retrieved_docs": value})
+                write_runtime_settings(runtime_settings_path(settings), updates)
             except OSError as exc:
                 logger.warning(f"Could not save runtime settings: {exc}")
                 return JSONResponse({"error": f"Could not save the setting: {exc}"}, status_code=500)
-            if not env_pins("default_number_of_retrieved_docs"):
-                settings.default_number_of_retrieved_docs = value
+            for key, value in updates.items():
+                if not env_pins(key):
+                    setattr(settings, key, value)
 
-        return JSONResponse({
-            "default_number_of_retrieved_docs": settings.default_number_of_retrieved_docs,
-            "pinned": {"default_number_of_retrieved_docs": env_pins("default_number_of_retrieved_docs")},
-        })
+        return JSONResponse(_runtime_settings())
 
     def _flash(kind: str, message: str) -> RedirectResponse:
         """Back to the admin page with a message. Quoted, so any text survives the URL."""
@@ -1577,6 +1600,29 @@ app.mount(
 )
 
 
+# The MatGUI query editor "Run or edit the query" opens by default (QUERY_EDITOR_URL)
+app.mount(
+    "/matgui/static",
+    StaticFiles(directory="src/sparql_llm/agent/webapp/matgui/static"),
+    name="matgui-static",
+)
+
+
+@app.get("/matgui/", response_class=HTMLResponse, include_in_schema=False)
+async def matgui_page(request: Request) -> HTMLResponse:
+    """The MatGUI query editor, with one endpoint button per published dataset.
+
+    No login, like the endpoints it queries: a query link someone shares opens for anyone.
+    The page runs the query from the browser, straight against the endpoint its link names.
+    """
+    endpoints = [
+        {"label": p.label, "endpoint": p.endpoint_url, "method": p.method}
+        for p in get_projects()
+        if dataset_state(p.id) == "published"
+    ]
+    return templates.TemplateResponse(request, "matgui/index.html", {"matgui_endpoints": endpoints})
+
+
 @app.get("/healthz", include_in_schema=False)
 async def healthz() -> dict[str, str]:
     """Liveness: the process answers. No login, no checks."""
@@ -1635,6 +1681,8 @@ async def chat_ui(
             # widget builds each chat's URL from this, so the dataset filter is added by the
             # page's fetch wrapper rather than here.
             "history_endpoint": "/conversations" if settings.auth_enabled and selected else "",
+            # Where "Run or edit the query" opens the query; admins set it on /admin.
+            "editor_url": settings.query_editor_url,
             "examples": ",".join(selected.example_questions) if selected else "",
             "auth_enabled": settings.auth_enabled,
             # Shows the header link to /admin — curators need it too.
