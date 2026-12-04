@@ -180,9 +180,35 @@ def describe_for_tool(
     for c in candidates:
         years = f", {c.years}" if c.years else ""
         lines.append(f"- <{c.uri}> {c.label} ({c.type}{years}) — {c.match}")
-    if len(candidates) > 1:
+    note = ambiguity_note(name, candidates)
+    if note:
+        lines.append(note)
+    elif len(candidates) > 1:
         lines.append("If several fit and the question does not say which, ask the user instead of guessing.")
     return "\n".join(lines)
+
+
+def ambiguity_note(name: str, candidates: list[Candidate]) -> str:
+    """What to do when several entities carry the whole name, or "" when at most one does.
+
+    Models treat an "exact" label as settling the matter, and a bare "ask the user" was not
+    enough: asked "Where did Henri Junod work as a missionary?", qwen took the exact "Junod,
+    Henri" (a pastor) over "Junod, Henri-Alexandre" (the missionary). Querying every
+    candidate lets the data pick the one the question is about.
+    """
+    strong = [c for c in candidates if c.match in _STRONG]
+    if len(strong) < 2:
+        return ""
+    uris = " ".join(f"<{c.uri}>" for c in strong)
+    return (
+        f"AMBIGUOUS: {len(strong)} entities carry the name '{name}'. An \"exact\" label does not make it the one "
+        "meant: several can share a label, and people are often called by part of their name. Unless the question itself names which one "
+        "(dates, a second first name), do not pick one: query them all at once with "
+        f"VALUES ?entity {{ {uris} }}, return each one's label with the results, and let the results show "
+        "which one fits the question (role, place, period). In the answer, say there are several with this "
+        "name and which one the facts belong to. If the results still do not tell them apart, list them "
+        "with their years and ask the user which one is meant."
+    )
 
 
 _resolvers: dict[str, EntityResolver] = {}

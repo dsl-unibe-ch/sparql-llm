@@ -123,9 +123,10 @@ def test_tool_text_lists_candidates_with_years(resolver):
     from sparql_llm.entity_resolver import describe_for_tool
 
     text = describe_for_tool(resolver, "Heinrich Weber", get_projects()[0], limit=3)
-    assert text.count("<u:weber") == 3
+    assert text.count("- <u:weber") == 3
     assert "b. 18" in text
-    assert "ask the user" in text
+    # Seven "Weber, Heinrich": query them all, ask the user only if the results don't decide.
+    assert "AMBIGUOUS: 3 entities" in text and "ask the user" in text
 
 
 def test_tool_text_filters_by_type(resolver):
@@ -181,3 +182,42 @@ def test_real_people_rank_before_placeholder_labels(tmp_path):
     ranked = [c.uri for c in EntityResolver(path).resolve("Weber").candidates]
     assert ranked[:2] == ["u:hans", "u:otto"]
     assert set(ranked[2:]) == {"u:q", "u:f", "u:j"}
+
+
+JUNOD = [
+    {"uri": "u:junod", "label": "Junod, Henri", "type": "Person"},
+    {"uri": "u:junod-ha", "label": "Junod, Henri-Alexandre", "type": "Person"},
+    {"uri": "u:junod-anne", "label": "Junod, Anne-Marie", "type": "Person"},
+]
+
+
+def junod_resolver(tmp_path: Path) -> EntityResolver:
+    path = tmp_path / "entity_names.json"
+    path.write_text(json.dumps({"entities": JUNOD}), encoding="utf-8")
+    return EntityResolver(path)
+
+
+def test_an_exact_match_does_not_hide_others_carrying_the_whole_name(tmp_path):
+    """'Henri Junod' is also Henri-Alexandre: the tool must not let "exact" settle it."""
+    from sparql_llm.entity_resolver import describe_for_tool
+
+    text = describe_for_tool(junod_resolver(tmp_path), "Henri Junod", get_projects()[0])
+    assert "AMBIGUOUS: 2 entities" in text
+    assert "VALUES ?entity { <u:junod> <u:junod-ha> }" in text
+    assert "u:junod-anne" not in text
+
+
+def test_one_whole_name_match_is_not_ambiguous(resolver):
+    from sparql_llm.entity_resolver import describe_for_tool
+
+    # "Ernst Brenner": one exact match; "Brunner, Ernst" is only a similar spelling.
+    text = describe_for_tool(resolver, "Ernst Brenner", get_projects()[0])
+    assert "AMBIGUOUS" not in text
+
+
+def test_pipeline_message_marks_ambiguous_names(tmp_path):
+    from sparql_llm.agent.nodes.retrieval_entities import format_entities_message
+
+    res = junod_resolver(tmp_path).resolve("Henri Junod")
+    text = format_entities_message([res], get_projects()[0])
+    assert "AMBIGUOUS: 2 entities carry the name 'Henri Junod'" in text

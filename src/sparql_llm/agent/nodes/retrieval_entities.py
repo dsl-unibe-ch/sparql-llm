@@ -8,7 +8,7 @@ from langchain_core.runnables import RunnableConfig
 from sparql_llm.agent.request_project import project_of
 from sparql_llm.agent.state import State, StepOutput
 from sparql_llm.config import Configuration
-from sparql_llm.entity_resolver import Resolution, get_resolver
+from sparql_llm.entity_resolver import Resolution, ambiguity_note, get_resolver
 from sparql_llm.project import Project, label_property_names
 from sparql_llm.utils import logger
 
@@ -17,7 +17,7 @@ Names from the question, matched against the labels in the knowledge graph. Each
 "exact" (same words), "contains the name" (all its words, plus more such as a first name), "similar spelling",
 or "partial" (the label is only part of the name, e.g. the city "Bern" for "University of Bern" — usually a different entity).
 - Use the URI directly, e.g. `VALUES ?person { <uri> }`, instead of filtering on the label.
-- If several candidates fit and the question does not say which one, do not guess: tell the user there are several and list them with their years.
+- If several candidates fit and the question does not say which one, do not guess. When a name is marked AMBIGUOUS, follow its note: query all its candidates in VALUES and let the results show which one the question is about.
 - If candidates share the same label and nothing tells them apart, use all of them in VALUES.
 - Ignore a candidate whose label does not denote the name in the question (a different person or place that merely looks similar).
 - If a name has no match, or you ignore every candidate for it, treat it as not found: fall back to a label filter on {label} and tell the user the name was not found exactly.
@@ -39,6 +39,9 @@ def format_entities_message(resolutions: list[Resolution], project: Project) -> 
         for c in res.candidates:
             years = f", {c.years}" if c.years else ""
             parts.append(f"- <{c.uri}> {c.label} ({c.type}{years}) — {c.match}")
+        note = ambiguity_note(res.name, res.candidates)
+        if note:
+            parts.append(note)
     return "\n".join(parts)
 
 
