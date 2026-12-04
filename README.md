@@ -9,7 +9,7 @@
 
 A self-hostable chat assistant that turns natural-language questions into [SPARQL](https://www.w3.org/TR/sparql11-overview/) queries, runs them and explains the results. One instance serves one or more datasets, each backed by a SPARQL endpoint.
 
-This is the [Data Science Lab (University of Bern)](https://www.dsl.unibe.ch/) fork of SIB's [sparql-llm](https://github.com/sib-swiss/sparql-llm). It runs the **Swiss Elites** assistant at **[swiss-elites.dsl.unibe.ch](https://swiss-elites.dsl.unibe.ch)**, over the [Elites suisses](https://elites-suisses.lod4hss.org) knowledge graph. The fork adds what curators need to run their own instance:
+This is the [Data Science Lab (University of Bern)](https://www.dsl.unibe.ch/) fork of SIB's [sparql-llm](https://github.com/sib-swiss/sparql-llm). It runs **Agentic SPARQL Chat** at **[swiss-elites.dsl.unibe.ch](https://swiss-elites.dsl.unibe.ch)**, over the [Elites suisses](https://elites-suisses.lod4hss.org) knowledge graph and the NEPOC (Neuchâtel and colonisation) dataset. The fork adds what curators need to run their own instance:
 
 - **Datasets managed in the browser.** Curators add a dataset, upload its files, press **Check** and **Rebuild** on the `/admin` page. They never touch the code or the server.
 - **Accounts.** Login, invitations and roles. The first administrator comes from `.env`.
@@ -64,9 +64,11 @@ uv run --extra agent pytest
 uv run --extra agent --env-file .env uvicorn src.sparql_llm.agent.main:app --port 8000 --log-config logging.yml --reload
 ```
 
-The chat UI lives in `chat-with-context/`. Rebuild it with `npm i && npm run build:demo` after changing it. More detail is in [`CONTRIBUTING.md`](CONTRIBUTING.md), and [`system_architecture.md`](system_architecture.md) walks through a question end to end. That file was written in August 2026, before Docker and multi-dataset support, so some details there are out of date.
+The chat UI lives in `chat-with-context/`. Its built bundle is committed in `src/sparql_llm/agent/webapp/assets/`. After changing the UI, rebuild it with `cd chat-with-context && npm i && npm run build:demo`: it builds into `chat-with-context/dist/demo/` (ignored by git), then `scripts/install-bundle.mjs` copies the new JS and CSS into `webapp/assets/` and points `webapp/index.html` at them. Nothing else in `webapp/` changes. Commit the new asset files and `index.html`.
 
-The agent pipeline is `extract → resolve_entities → retrieve → call_model → validate`. Its nodes are in `src/sparql_llm/agent/nodes/`. Indexing, publishing and crash recovery are in `src/sparql_llm/indexing/`.
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) explains how a question becomes an answer, what a Rebuild indexes and where the data lives. More detail on development is in [`CONTRIBUTING.md`](CONTRIBUTING.md).
+
+The default agent pipeline is `extract → resolve_entities → retrieve → call_model → validate`; with tools on, the model calls the dataset's MCP tools instead. The nodes are in `src/sparql_llm/agent/nodes/`. Indexing, publishing and crash recovery are in `src/sparql_llm/indexing/`.
 
 ##  Reusable components
 

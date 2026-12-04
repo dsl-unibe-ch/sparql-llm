@@ -1,5 +1,7 @@
 import os
 
+import pytest
+
 from sparql_llm import (
     SparqlExamplesLoader,
     SparqlVoidShapesLoader,
@@ -8,6 +10,7 @@ from sparql_llm import (
 from sparql_llm.utils import get_schema_for_endpoint
 
 
+@pytest.mark.network
 def test_sparql_examples_loader_uniprot():
     """Test the SPARQL queries examples loader with the UniProt endpoint."""
     loader = SparqlExamplesLoader("https://sparql.uniprot.org/sparql/")
@@ -16,6 +19,7 @@ def test_sparql_examples_loader_uniprot():
     assert len(docs) >= 10
 
 
+@pytest.mark.network
 def test_sparql_void_shape_loader_uniprot():
     loader = SparqlVoidShapesLoader("https://sparql.uniprot.org/sparql/")
     docs = loader.load()
@@ -23,6 +27,7 @@ def test_sparql_void_shape_loader_uniprot():
     assert len(docs) >= 10
 
 
+@pytest.mark.network
 def test_sparql_void_shape_loader_bgee():
     loader = SparqlVoidShapesLoader("https://www.bgee.org/sparql/")
     docs = loader.load()

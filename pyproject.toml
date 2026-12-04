@@ -135,6 +135,10 @@ addopts = [
     "--cov=src",
     "--color=yes",
     "--cov-report=term-missing",
+    "-m", "not network", # Skip tests that call outside endpoints; run them with: pytest -m network
+]
+markers = [
+    "network: calls a public SPARQL endpoint we don't run (UniProt, Bgee); skipped unless selected with -m network",
 ]
 
 [tool.mypy]
