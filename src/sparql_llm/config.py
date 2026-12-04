@@ -137,7 +137,7 @@ class Settings(BaseSettings):
     # Example questions shown in the chat UI, chosen to return results on the current data.
     example_questions: list[str] = []
 
-    app_name: str = "SPARQL Chat"
+    app_name: str = "Agentic SPARQL Chat"
     """The name of the application used for display purposes"""
 
     app_topics: str = ""

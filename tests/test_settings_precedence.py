@@ -84,7 +84,7 @@ def test_install_file_lists_load_as_before(tmp_path: Path):
 
 def test_plain_settings_ignore_files_loaded_earlier(tmp_path: Path):
     Settings.load(_install(tmp_path, {"app_name": "X"}))
-    assert Settings(_env_file=None).app_name == "SPARQL Chat"  # type: ignore[call-arg]
+    assert Settings(_env_file=None).app_name == "Agentic SPARQL Chat"  # type: ignore[call-arg]
 
 
 def test_env_pins(monkeypatch: pytest.MonkeyPatch):

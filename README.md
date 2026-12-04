@@ -9,7 +9,7 @@
 
 A self-hostable chat assistant that turns natural-language questions into [SPARQL](https://www.w3.org/TR/sparql11-overview/) queries, runs them and explains the results. One instance serves one or more datasets, each backed by a SPARQL endpoint.
 
-This is the [Data Science Lab (University of Bern)](https://www.dsl.unibe.ch/) fork of SIB's [sparql-llm](https://github.com/sib-swiss/sparql-llm). It runs the **Swiss Elites** assistant at **[swiss-elites.dsl.unibe.ch](https://swiss-elites.dsl.unibe.ch)**, over the [Elites suisses](https://elites-suisses.lod4hss.org) knowledge graph. The fork adds what curators need to run their own instance:
+This is the [Data Science Lab (University of Bern)](https://www.dsl.unibe.ch/) fork of SIB's [sparql-llm](https://github.com/sib-swiss/sparql-llm). It runs **Agentic SPARQL Chat** at **[swiss-elites.dsl.unibe.ch](https://swiss-elites.dsl.unibe.ch)**, over the [Elites suisses](https://elites-suisses.lod4hss.org) knowledge graph and the NEPOC (Neuchâtel and colonisation) dataset. The fork adds what curators need to run their own instance:
 
 - **Datasets managed in the browser.** Curators add a dataset, upload its files, press **Check** and **Rebuild** on the `/admin` page. They never touch the code or the server.
 - **Accounts.** Login, invitations and roles. The first administrator comes from `.env`.
